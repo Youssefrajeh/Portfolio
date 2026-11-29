@@ -252,7 +252,7 @@ const About = () => {
         >
           <div className="about-photo-frame">
             <img
-              src={withBasePath('/images/youssef.jpeg')}
+              src={withBasePath('/images/youssef-avatar.webp')}
               alt="Youssef Rajeh"
               className="about-photo-img"
               loading="lazy"
@@ -291,7 +291,7 @@ const About = () => {
               </m.article>
               <m.article className="about-highlight-card" variants={staggerItem}>
                 <p className="highlight-value">15+ years</p>
-                <p className="highlight-label">IT support, QA & production leadership</p>
+                <p className="highlight-label">Manufacturing QA & production leadership</p>
               </m.article>
             </m.div>
 
