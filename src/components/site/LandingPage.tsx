@@ -334,7 +334,7 @@ const LandingPage = () => {
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
         >
           <img
-            src={withBasePath('/images/youssef.jpeg')}
+            src={withBasePath('/images/youssef-avatar.webp')}
             alt="Youssef Rajeh"
             className="hub-avatar-img"
           />
