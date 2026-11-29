@@ -54,6 +54,7 @@ export default function IntroName() {
   const roleRef = useRef<HTMLSpanElement>(null);
   const scRef = useRef<HTMLSpanElement>(null);
   const subRef = useRef<HTMLSpanElement>(null);
+  const phRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const unit = unitRef.current, word = wordRef.current, caret = caretRef.current, ping = pingRef.current,
@@ -75,6 +76,8 @@ export default function IntroName() {
     [..."Youssef"].forEach(c => add(c, "y"));
     const gap = document.createElement("span"); gap.className = "gap"; word.insertBefore(gap, caret); created.push(gap);
     [..."Rajeh"].forEach(c => add(c, "r"));
+    const ph = phRef.current;
+    if (ph) ph.style.display = "none"; // the real letters now hold the width
     const J = parts.find(p => p.ch === "j")!;
     const [Y, O, , S1, S2, , F] = parts;
     const Aa = parts.find(p => p.ch === "a")!;
@@ -367,6 +370,7 @@ export default function IntroName() {
       stopLife();
       created.forEach(el => el.remove());
       waves.remove(); spin.remove();
+      if (ph) ph.style.display = "";
     };
   }, []);
 
@@ -404,6 +408,7 @@ export default function IntroName() {
           .intro-name .y .g { color: var(--in-ink); }
           .intro-name .r .g { color: var(--in-accent); }
           .intro-name .gap { width: .22em; flex: none; }
+          .intro-name .ph { display: flex; visibility: hidden; }
           .intro-name .base { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
 
           /* clones used during the build */
@@ -459,6 +464,8 @@ export default function IntroName() {
             <span className="tag tr" ref={tagRRef}><span ref={tagRtRef} /><span className="led" /></span>
             <span className="guide" ref={gCapRef} /><span className="guide" ref={gXRef} /><span className="guide" ref={gBaseRef} />
             <span className={`word ${chakra.className}`} ref={wordRef} title="Reboot">
+              {/* reserves the name's width until the effect builds the letters, so the intro below doesn't reflow (layout shift) */}
+              <span className="ph" ref={phRef}>Youssef<span className="gap" />Rajeh</span>
               <span className="caret" ref={caretRef} />
               <span className="ping" ref={pingRef} />
             </span>
