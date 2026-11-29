@@ -62,10 +62,57 @@ const Navigation = () => {
       edgeRef.current?.setAttribute('d', d);
     };
     draw();
+    // ResizeObserver reports a frame late, so while the width transition runs we
+    // redraw from requestAnimationFrame instead; reading offsetWidth there yields
+    // this frame's width, keeping the glass clip and the edge in lockstep.
+    let frame = 0;
+    const follow = () => {
+      draw();
+      frame = requestAnimationFrame(follow);
+    };
+    const onStart = (e: TransitionEvent) => {
+      if (e.target !== el || e.propertyName !== 'width') return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(follow);
+    };
+    const onEnd = (e: TransitionEvent) => {
+      if (e.target !== el || e.propertyName !== 'width') return;
+      cancelAnimationFrame(frame);
+      draw();
+    };
+    el.addEventListener('transitionrun', onStart);
+    el.addEventListener('transitionend', onEnd);
+    el.addEventListener('transitioncancel', onEnd);
     const observer = new ResizeObserver(draw);
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener('transitionrun', onStart);
+      el.removeEventListener('transitionend', onEnd);
+      el.removeEventListener('transitioncancel', onEnd);
+      observer.disconnect();
+    };
   }, []);
+
+  // The expanded sidebar floats over the page, so a click outside it or Escape collapses it
+  useEffect(() => {
+    if (!isSidebarOpen) return undefined;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      // Leave it open while using the theme menu, which renders beside the panel
+      if (sidebarRef.current?.contains(target) || target?.closest?.('.theme-menu')) return;
+      setIsSidebarOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsSidebarOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isSidebarOpen]);
 
   // Closing the menu also marks the drawer closed, which releases the scroll lock
   const setMenuOpen = (open: boolean) => {
@@ -483,20 +530,18 @@ const Navigation = () => {
           outline-offset: 2px;
         }
 
-        /* Desktop: sidebar replaces the top bar and the page makes room for it */
+        /* Desktop: sidebar replaces the top bar. The page reserves room for the
+           collapsed rail only; the expanded panel floats over the content, because
+           animating the page's padding re-laid-out the whole page every frame. */
         @media (min-width: 901px) {
           .nav-bar { display: none; }
-          #main-content {
-            padding-left: 108px;
-            transition: padding-left 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-          }
-          :root:has(.side-nav[data-state='open']) #main-content { padding-left: 292px; }
+          #main-content { padding-left: 108px; }
         }
         @media (max-width: 900px) {
           .side-nav { display: none; }
         }
         @media (prefers-reduced-motion: reduce) {
-          .side-nav, .side-nav *, #main-content { transition: none !important; }
+          .side-nav, .side-nav * { transition: none !important; }
         }
 
         /* Hamburger Button */
@@ -711,7 +756,7 @@ const Navigation = () => {
           title="Back to top"
         >
           <span className="sn-avatar">
-            <img src={withBasePath('/images/youssef.jpeg')} alt="" width={40} height={40} />
+            <img src={withBasePath('/images/youssef-avatar.webp')} alt="" width={40} height={40} />
           </span>
           <span className="sn-label">
             <span className="sn-name">Youssef Rajeh</span>
