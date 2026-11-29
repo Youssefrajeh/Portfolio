@@ -38,7 +38,6 @@ const Navigation = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const isMobile = useMediaQuery('(max-width: 900px)'); // null = not yet hydrated
   const [activeSection, setActiveSection] = useState('home');
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false); // tracks when drawer animation completes
   // The sidebar always starts collapsed (icons only); the toggle expands it.
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
@@ -114,39 +113,34 @@ const Navigation = () => {
     };
   }, [isSidebarOpen]);
 
-  // Closing the menu also marks the drawer closed, which releases the scroll lock
-  const setMenuOpen = (open: boolean) => {
-    setIsMobileMenuOpen(open);
-    if (!open) setIsDrawerOpen(false);
-  };
+  const setMenuOpen = (open: boolean) => setIsMobileMenuOpen(open);
 
   // Close the drawer when the viewport grows past the mobile breakpoint
   if (isMobile === false && isMobileMenuOpen) {
     setMenuOpen(false);
   }
 
-  // Lock body scroll only after the drawer has finished animating open
+  // Lock page scroll while the drawer is open. overflow:hidden keeps the scroll
+  // position where it is; pinning the body with position:fixed reset scrollY to 0,
+  // which flipped the top bar out of its scrolled style and made it jump.
   useEffect(() => {
-    if (isDrawerOpen) {
-      const scrollY = window.scrollY;
-      document.body.style.position = 'fixed';
-      document.body.style.top = `-${scrollY}px`;
-      document.body.style.left = '0';
-      document.body.style.right = '0';
-      document.body.style.overflow = 'hidden';
-      return () => {
-        // Only restore if scrollToSection hasn't already done so
-        if (document.body.style.position === 'fixed') {
-          document.body.style.position = '';
-          document.body.style.top = '';
-          document.body.style.left = '';
-          document.body.style.right = '';
-          document.body.style.overflow = '';
-          window.scrollTo(0, scrollY);
-        }
-      };
-    }
-  }, [isDrawerOpen]);
+    if (!isMobileMenuOpen) return undefined;
+    const html = document.documentElement;
+    const prev = {
+      overflow: html.style.overflow,
+      overscroll: html.style.overscrollBehavior,
+      gutter: html.style.scrollbarGutter,
+    };
+    // keep the scrollbar's space so hiding it doesn't widen the page and re-wrap text
+    html.style.scrollbarGutter = 'stable';
+    html.style.overflow = 'hidden';
+    html.style.overscrollBehavior = 'none';
+    return () => {
+      html.style.overflow = prev.overflow;
+      html.style.overscrollBehavior = prev.overscroll;
+      html.style.scrollbarGutter = prev.gutter;
+    };
+  }, [isMobileMenuOpen]);
 
   useEffect(() => {
     let ticking = false;
@@ -178,20 +172,13 @@ const Navigation = () => {
   }, []);
 
   const scrollToSection = (sectionId: string) => {
-    // Capture the saved scroll position before closing the menu
-    const savedScrollY = parseInt(document.body.style.top || '0', 10) * -1;
-
-    // Immediately restore body scroll state (don't wait for effect cleanup)
-    document.body.style.position = '';
-    document.body.style.top = '';
-    document.body.style.left = '';
-    document.body.style.right = '';
-    document.body.style.overflow = '';
-    window.scrollTo(0, savedScrollY);
-
+    // Release the scroll lock now (not on the effect cleanup) so the smooth scroll below isn't blocked
+    document.documentElement.style.overflow = '';
+    document.documentElement.style.overscrollBehavior = '';
+    document.documentElement.style.scrollbarGutter = '';
     setMenuOpen(false);
 
-    // Use setTimeout to let the DOM settle after body unlock
+    // Use setTimeout to let the DOM settle after the unlock
     setTimeout(() => {
       if (sectionId === 'home') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -830,12 +817,6 @@ const Navigation = () => {
             animate={{ x: "0%" }}
             exit={{ x: "100%" }}
             transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-            onAnimationComplete={(definition) => {
-              // Lock body scroll only after the drawer finishes opening
-              if (definition === "0%" || (typeof definition === "object" && !Array.isArray(definition) && "x" in definition && definition.x === "0%")) {
-                setIsDrawerOpen(true);
-              }
-            }}
           >
             <m.div
               variants={staggerContainer(0.05, 0.1)}
